@@ -87,6 +87,134 @@ double kategorijosSuma(
     return suma;
 }
 
+// Parodo visas prekes arba tik pasirinktos kategorijos prekes
+void rodytiPrekes(
+    ostream &srautas,
+    const string kategorijos[],
+    const string pavadinimai[],
+    const double kainos[],
+    const int kiekiai[],
+    int prekiuSkaicius,
+    string filtras
+) {
+    srautas << fixed << setprecision(2);
+
+    srautas << "\n";
+    srautas << left << setw(14) << "Kategorija"
+            << setw(50) << "Preke"
+            << right << setw(10) << "Kaina"
+            << setw(8) << "Kiekis"
+            << setw(14) << "Suma"
+            << setw(14) << "Nuolaida"
+            << setw(14) << "Moketi" << endl;
+
+    srautas << string(125, '-') << endl;
+
+    bool rasta = false;
+
+    for (int i = 0; i < prekiuSkaicius; i++) {
+        if (filtras == "Visos" || kategorijos[i] == filtras) {
+            srautas << left << setw(14) << kategorijos[i]
+                    << setw(50) << pavadinimai[i]
+                    << right << setw(10) << kainos[i]
+                    << setw(8) << kiekiai[i]
+                    << setw(14) << eilutesSuma(kainos[i], kiekiai[i])
+                    << setw(14) << nuolaidosSuma(kainos[i], kiekiai[i])
+                    << setw(14) << galutineEilutesSuma(kainos[i], kiekiai[i])
+                    << endl;
+
+            rasta = true;
+        }
+    }
+
+    if (!rasta) {
+        srautas << "Si kategorija neturi prekiu." << endl;
+    }
+}
+
+// Parodo pilna uzsakymo ataskaita
+void rodytiAtaskaita(
+    ostream &srautas,
+    const string kategorijos[],
+    const string pavadinimai[],
+    const double kainos[],
+    const int kiekiai[],
+    int prekiuSkaicius
+) {
+    srautas << fixed << setprecision(2);
+
+    srautas << "\n========== PILNA UZSAKYMO ATASKAITA =========="
+            << endl;
+
+    // Parodome visas prekes
+    rodytiPrekes(
+        srautas, kategorijos, pavadinimai, kainos,
+        kiekiai, prekiuSkaicius, "Visos"
+    );
+
+    // Parodome bendra uzsakymo suvestine
+    srautas << "\n========== UZSAKYMO SUVESTINE ==========" << endl;
+
+    srautas << "Pradine suma: "
+            << pradineUzsakymoSuma(kainos, kiekiai, prekiuSkaicius)
+            << " Eur" << endl;
+
+    srautas << "Bendra nuolaida: "
+            << bendraNuolaida(kainos, kiekiai, prekiuSkaicius)
+            << " Eur" << endl;
+
+    srautas << "Galutine suma: "
+            << galutineUzsakymoSuma(kainos, kiekiai, prekiuSkaicius)
+            << " Eur" << endl;
+
+    // Parodome sumas pagal kategorijas
+    srautas << "\n========== KATEGORIJU SUMOS ==========" << endl;
+
+    srautas << "Dviraciai: "
+            << kategorijosSuma("Dviraciai", kategorijos, kainos,
+                               kiekiai, prekiuSkaicius)
+            << " Eur" << endl;
+
+    srautas << "Dalys: "
+            << kategorijosSuma("Dalys", kategorijos, kainos,
+                               kiekiai, prekiuSkaicius)
+            << " Eur" << endl;
+
+    srautas << "Aksesuarai: "
+            << kategorijosSuma("Aksesuarai", kategorijos, kainos,
+                               kiekiai, prekiuSkaicius)
+            << " Eur" << endl;
+}
+// Issaugo pilna ataskaita i faila
+bool issaugotiAtaskaita(
+    const string kategorijos[],
+    const string pavadinimai[],
+    const double kainos[],
+    const int kiekiai[],
+    int prekiuSkaicius
+) {
+    ofstream failas("ataskaita.txt");
+
+    if (!failas.is_open()) {
+        cout << "Nepavyko sukurti ataskaitos failo!" << endl;
+        return false;
+    }
+
+    rodytiAtaskaita(
+        failas, kategorijos, pavadinimai,
+        kainos, kiekiai, prekiuSkaicius
+    );
+
+    failas.close();
+
+    if (!failas) {
+        cout << "Klaida issaugant ataskaita!" << endl;
+        return false;
+    }
+
+    return true;
+}
+
 int main() {
     ifstream failas("uzsakymas.txt");
 
@@ -132,44 +260,111 @@ int main() {
 
         kainos[i] = stod(kainosTekstas);
         kiekiai[i] = stoi(kiekioTekstas);
-
-        cout << kategorijos[i] << " | "
-                << pavadinimai[i] << " | "
-                << kainos[i] << " | "
-                << kiekiai[i] << " | "
-                << eilutesSuma(kainos[i], kiekiai[i]) << " | "
-                << nuolaidosSuma(kainos[i], kiekiai[i]) << " | "
-                << galutineEilutesSuma(kainos[i], kiekiai[i])
-                << endl;
     }
-    cout << fixed << setprecision(2);
 
-    cout << "\nPradine uzsakymo suma: "
-            << pradineUzsakymoSuma(kainos, kiekiai, prekiuSkaicius)
-            << " Eur" << endl;
+    string pasirinkimas;
 
-    cout << "Bendra nuolaida: "
-            << bendraNuolaida(kainos, kiekiai, prekiuSkaicius)
-            << " Eur" << endl;
+    do {
+        cout << "\n===== DVIRACIU PARDUOTUVE =====" << endl;
+        cout << "1. Rodyti visas prekes" << endl;
+        cout << "2. Rodyti pasirinktos kategorijos prekes" << endl;
+        cout << "3. Rodyti uzsakymo sumas" << endl;
+        cout << "4. Rodyti sumas pagal kategorijas" << endl;
+        cout << "5. Rodyti pilna ataskaita" << endl;
+        cout << "6. Issaugoti ataskaita i faila" << endl;
+        cout << "7. Baigti programa" << endl;
 
-    cout << "Galutine uzsakymo suma: "
-            << galutineUzsakymoSuma(kainos, kiekiai, prekiuSkaicius)
-            << " Eur" << endl;
-    cout << "\nSUMOS PAGAL KATEGORIJAS" << endl;
+        cout << "Pasirinkite veiksma: ";
+        getline(cin, pasirinkimas);
 
-    cout << "Dviraciai: "
-         << kategorijosSuma("Dviraciai", kategorijos, kainos,
-                            kiekiai, prekiuSkaicius)
-         << " Eur" << endl;
+        if (pasirinkimas == "1") {
+            rodytiPrekes(
+                cout, kategorijos, pavadinimai, kainos,
+                kiekiai, prekiuSkaicius, "Visos"
+            );
+        } else if (pasirinkimas == "2") {
+            string kategorijosPasirinkimas;
+            string pasirinktaKategorija = "";
 
-    cout << "Dalys: "
-         << kategorijosSuma("Dalys", kategorijos, kainos,
-                            kiekiai, prekiuSkaicius)
-         << " Eur" << endl;
+            do {
+                cout << "\nPASIRINKITE KATEGORIJA" << endl;
+                cout << "1. Dviraciai" << endl;
+                cout << "2. Dalys" << endl;
+                cout << "3. Aksesuarai" << endl;
 
-    cout << "Aksesuarai: "
-         << kategorijosSuma("Aksesuarai", kategorijos, kainos,
-                            kiekiai, prekiuSkaicius)
-         << " Eur" << endl;
+                cout << "Jusu pasirinkimas: ";
+                getline(cin, kategorijosPasirinkimas);
+
+                if (kategorijosPasirinkimas == "1") {
+                    pasirinktaKategorija = "Dviraciai";
+                } else if (kategorijosPasirinkimas == "2") {
+                    pasirinktaKategorija = "Dalys";
+                } else if (kategorijosPasirinkimas == "3") {
+                    pasirinktaKategorija = "Aksesuarai";
+                } else {
+                    cout << "Neteisingas pasirinkimas! Bandykite dar karta." << endl;
+                }
+            } while (pasirinktaKategorija == "");
+
+            rodytiPrekes(
+                cout, kategorijos, pavadinimai, kainos,
+                kiekiai, prekiuSkaicius, pasirinktaKategorija
+            );
+        } else if (pasirinkimas == "3") {
+            cout << fixed << setprecision(2);
+
+            cout << "\n===== UZSAKYMO SUVESTINE =====" << endl;
+
+            cout << "Pradine uzsakymo suma: "
+                    << pradineUzsakymoSuma(kainos, kiekiai, prekiuSkaicius)
+                    << " Eur" << endl;
+
+            cout << "Bendra nuolaida: "
+                    << bendraNuolaida(kainos, kiekiai, prekiuSkaicius)
+                    << " Eur" << endl;
+
+            cout << "Galutine uzsakymo suma: "
+                    << galutineUzsakymoSuma(kainos, kiekiai, prekiuSkaicius)
+                    << " Eur" << endl;
+        } else if (pasirinkimas == "4") {
+            cout << fixed << setprecision(2);
+
+            cout << "\n===== SUMOS PAGAL KATEGORIJAS =====" << endl;
+
+            cout << "Dviraciai: "
+                    << kategorijosSuma("Dviraciai", kategorijos, kainos,
+                                       kiekiai, prekiuSkaicius)
+                    << " Eur" << endl;
+
+            cout << "Dalys: "
+                    << kategorijosSuma("Dalys", kategorijos, kainos,
+                                       kiekiai, prekiuSkaicius)
+                    << " Eur" << endl;
+
+            cout << "Aksesuarai: "
+                    << kategorijosSuma("Aksesuarai", kategorijos, kainos,
+                                       kiekiai, prekiuSkaicius)
+                    << " Eur" << endl;
+        } else if (pasirinkimas == "5") {
+            rodytiAtaskaita(
+                cout, kategorijos, pavadinimai, kainos,
+                kiekiai, prekiuSkaicius
+            );
+        } else if (pasirinkimas == "6") {
+
+            if (issaugotiAtaskaita(
+                kategorijos, pavadinimai, kainos,
+                kiekiai, prekiuSkaicius
+            )) {
+                cout << "Ataskaita sekmingai issaugota!" << endl;
+            }
+
+        } else if (pasirinkimas == "7") {
+            cout << "Programa baigta." << endl;
+        } else {
+            cout << "Neteisingas pasirinkimas! Bandykite dar karta." << endl;
+        }
+    } while (pasirinkimas != "7");
+
     return 0;
 }
