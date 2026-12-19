@@ -185,6 +185,7 @@ void rodytiAtaskaita(
                                kiekiai, prekiuSkaicius)
             << " Eur" << endl;
 }
+
 // Issaugo pilna ataskaita i faila
 bool issaugotiAtaskaita(
     const string kategorijos[],
@@ -215,6 +216,13 @@ bool issaugotiAtaskaita(
     return true;
 }
 
+// Patikrina, ar kategorija yra leistina
+bool kategorijaTeisinga(string kategorija) {
+    return kategorija == "Dviraciai" ||
+           kategorija == "Dalys" ||
+           kategorija == "Aksesuarai";
+}
+
 int main() {
     ifstream failas("uzsakymas.txt");
 
@@ -226,9 +234,28 @@ int main() {
     string eilute;
 
     // Nuskaitome pirma eilute
-    getline(failas, eilute);
+    // Patikrina, ar pavyko nuskaityti pirma failo eilute
+    if (!getline(failas, eilute)) {
+        cout << "Klaida: failas tuscias arba nera irasu skaiciaus!" << endl;
+        return 1;
+    }
 
-    int prekiuSkaicius = stoi(eilute);
+    // Paverčia teksta i sveikaji skaiciu ir patikrina jo teisinguma
+    int prekiuSkaicius;
+
+    try {
+        size_t pozicija = 0;
+        prekiuSkaicius = stoi(eilute, &pozicija);
+
+        if (pozicija != eilute.length()) {
+            cout << "Klaida: irasu skaicius turi buti sveikasis skaicius!" << endl;
+            return 1;
+        }
+    }
+    catch (...) {
+        cout << "Klaida: pirmoje eiluteje turi buti sveikasis irasu skaicius!" << endl;
+        return 1;
+    }
     const int MAX_PREKIU = 100;
 
     if (prekiuSkaicius < 1 || prekiuSkaicius > MAX_PREKIU) {
@@ -246,20 +273,71 @@ int main() {
             << prekiuSkaicius << endl;
 
     for (int i = 0; i < prekiuSkaicius; i++) {
-        getline(failas, eilute);
+        // Patikrina, ar pavyko nuskaityti prekes eilute
+        if (!getline(failas, eilute)) {
+            cout << "Klaida: faile truksta prekiu irasu!" << endl;
+            return 1;
+        }
 
         stringstream eilutesSrautas(eilute);
 
         string kainosTekstas;
         string kiekioTekstas;
 
-        getline(eilutesSrautas, kategorijos[i], ';');
-        getline(eilutesSrautas, pavadinimai[i], ';');
-        getline(eilutesSrautas, kainosTekstas, ';');
-        getline(eilutesSrautas, kiekioTekstas, ';');
+        // Nuskaito keturis prekes duomenu laukus
+        bool visiLaukaiNuskaityti =
+            static_cast<bool>(getline(eilutesSrautas, kategorijos[i], ';')) &&
+            static_cast<bool>(getline(eilutesSrautas, pavadinimai[i], ';')) &&
+            static_cast<bool>(getline(eilutesSrautas, kainosTekstas, ';')) &&
+            static_cast<bool>(getline(eilutesSrautas, kiekioTekstas));
 
-        kainos[i] = stod(kainosTekstas);
-        kiekiai[i] = stoi(kiekioTekstas);
+        // Patikrina, ar yra visi keturi laukai
+        if (!visiLaukaiNuskaityti) {
+            cout << "Klaida: neteisingas duomenu eilutes formatas eiluteje "
+                 << i + 2 << endl;
+            return 1;
+        }
+
+        // Patikrina, ar preke turi pavadinima
+        if (pavadinimai[i].empty()) {
+            cout << "Klaida: truksta prekes pavadinimo eiluteje "
+                    << i + 2 << endl;
+            return 1;
+        }
+        // Patikrina, ar prekes kategorija yra leistina
+        if (!kategorijaTeisinga(kategorijos[i])) {
+            cout << "Klaida: neteisinga kategorija eiluteje "
+                    << i + 2 << ": " << kategorijos[i] << endl;
+            return 1;
+        }
+
+        // Patikrina ir konvertuoja kainos bei kiekio tekstus
+        try {
+            size_t kainosPozicija = 0;
+            size_t kiekioPozicija = 0;
+
+            kainos[i] = stod(kainosTekstas, &kainosPozicija);
+            kiekiai[i] = stoi(kiekioTekstas, &kiekioPozicija);
+
+            // Patikrina, ar visas tekstas buvo paverstas skaiciumi
+            if (kainosPozicija != kainosTekstas.length() ||
+                kiekioPozicija != kiekioTekstas.length()) {
+                cout << "Klaida: neteisinga kaina arba kiekis eiluteje "
+                        << i + 2 << endl;
+                return 1;
+            }
+        } catch (...) {
+            cout << "Klaida: kaina arba kiekis nera skaiciai eiluteje "
+                    << i + 2 << endl;
+            return 1;
+        }
+
+        // Kaina ir kiekis turi buti didesni uz nuli
+        if (kainos[i] <= 0 || kiekiai[i] <= 0) {
+            cout << "Klaida: kaina ir kiekis turi buti teigiami eiluteje "
+                    << i + 2 << endl;
+            return 1;
+        }
     }
 
     string pasirinkimas;
@@ -351,14 +429,12 @@ int main() {
                 kiekiai, prekiuSkaicius
             );
         } else if (pasirinkimas == "6") {
-
             if (issaugotiAtaskaita(
                 kategorijos, pavadinimai, kainos,
                 kiekiai, prekiuSkaicius
             )) {
                 cout << "Ataskaita sekmingai issaugota!" << endl;
             }
-
         } else if (pasirinkimas == "7") {
             cout << "Programa baigta." << endl;
         } else {
