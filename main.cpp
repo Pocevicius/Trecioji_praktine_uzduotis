@@ -4,7 +4,22 @@
 #include <sstream>
 
 using namespace std;
+double eilutesSuma(double kaina, int kiekis) {
+    return kaina * kiekis;
+}
 
+double nuolaidosSuma(double kaina, int kiekis) {
+    if (kiekis >= 10) {
+        return eilutesSuma(kaina, kiekis) * 0.10;
+    }
+
+    return 0.0;
+}
+
+double galutineEilutesSuma(double kaina, int kiekis) {
+    return eilutesSuma(kaina, kiekis)
+           - nuolaidosSuma(kaina, kiekis);
+}
 int main() {
 
     ifstream failas("uzsakymas.txt");
@@ -54,9 +69,13 @@ int main() {
         kiekiai[i] = stoi(kiekioTekstas);
 
         cout << kategorijos[i] << " | "
-             << pavadinimai[i] << " | "
-             << kainos[i] << " | "
-             << kiekiai[i] << endl;
+        << pavadinimai[i] << " | "
+        << kainos[i] << " | "
+        << kiekiai[i] << " | "
+        << eilutesSuma(kainos[i], kiekiai[i]) << " | "
+        << nuolaidosSuma(kainos[i], kiekiai[i]) << " | "
+        << galutineEilutesSuma(kainos[i], kiekiai[i])
+        << endl;
     }
 
     return 0;
